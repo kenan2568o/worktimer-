@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مؤقت العمل المعماري</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap');
+
+  :root {
+    --bg:       #0f1117;
+    --surface:  #171b26;
+    --border:   #252a38;
+    --accent:   #c8a96e;
+    --accent2:  #e8c98e;
+    --work-col: #c8a96e;
+    --rest-col: #6eb5c8;
+    --text:     #e8e2d5;
+    --muted:    #6b7080;
+    --danger:   #e07070;
+    --radius:   16px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Cairo', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow: hidden;
+  }
+
+  /* Subtle grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(200,169,110,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(200,169,110,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 48px 40px 40px;
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+    position: relative;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+  }
+
+  /* Top label */
+  .phase-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 32px;
+    transition: color 0.5s;
+  }
+  .phase-label.work  { color: var(--work-col); }
+  .phase-label.rest  { color: var(--rest-col); }
+
+  /* SVG ring */
+  .ring-wrap {
+    position: relative;
+    width: 220px;
+    height: 220px;
+    margin: 0 auto 36px;
+  }
+
+  .ring-svg {
+    width: 220px;
+    height: 220px;
+    transform: rotate(-90deg);
+  }
+
+  .ring-track {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 6;
+  }
+
+  .ring-progress {
+    fill: none;
+    stroke: var(--work-col);
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-dasharray: 628;
+    stroke-dashoffset: 628;
+    transition: stroke-dashoffset 1s linear, stroke 0.5s ease;
+  }
+
+  .ring-progress.rest { stroke: var(--rest-col); }
+
+  /* Time display inside ring */
+  .time-display {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .time-digits {
+    font-size: 52px;
+    font-weight: 900;
+    letter-spacing: -2px;
+    color: var(--text);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    transition: color 0.5s;
+  }
+
+  .time-digits.rest { color: var(--rest-col); }
+
+  .time-sub {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  /* Session info */
+  .session-info {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    margin-bottom: 36px;
+  }
+
+  .info-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .info-val {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .info-label {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .divider {
+    width: 1px;
+    height: 36px;
+    background: var(--border);
+    align-self: center;
+  }
+
+  /* Buttons */
+  .btn-main {
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'Cairo', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .btn-start {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #1a1400;
+  }
+
+  .btn-start:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(200,169,110,0.35);
+  }
+
+  .btn-pause {
+    background: transparent;
+    border: 1px solid var(--border) !important;
+    color: var(--text);
+  }
+
+  .btn-pause:hover {
+    border-color: var(--muted) !important;
+    background: rgba(255,255,255,0.04);
+  }
+
+  .btn-secondary {
+    margin-top: 10px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 13px;
+    padding: 10px;
+  }
+
+  .btn-secondary:hover {
+    color: var(--text);
+    border-color: var(--muted);
+  }
+
+  /* Status message */
+  .status-msg {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 20px;
+    min-height: 20px;
+    transition: color 0.3s;
+  }
+
+  .status-msg.highlight { color: var(--accent); }
+  .status-msg.rest-msg  { color: var(--rest-col); }
+
+  /* Dots sessions */
+  .dots-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 28px;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: background 0.4s;
+  }
+
+  .dot.done { background: var(--work-col); }
+  .dot.active {
+    background: var(--work-col);
+    box-shadow: 0 0 8px var(--work-col);
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* Flash overlay for transitions */
+  .flash {
+    position: fixed;
+    inset: 0;
+    background: rgba(200,169,110,0.08);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+    z-index: 100;
+  }
+  .flash.show { opacity: 1; }
+  .flash.rest-flash { background: rgba(110,181,200,0.08); }
+</style>
+</head>
+<body>
+
+<div class="flash" id="flash"></div>
+
+<div class="card">
+
+  <div class="phase-label" id="phaseLabel">جاهز للعمل</div>
+
+  <div class="ring-wrap">
+    <svg class="ring-svg" viewBox="0 0 220 220">
+      <circle class="ring-track" cx="110" cy="110" r="100"/>
+      <circle class="ring-progress" id="ringProgress" cx="110" cy="110" r="100"/>
+    </svg>
+    <div class="time-display">
+      <div class="time-digits" id="timeDigits">50:00</div>
+      <div class="time-sub" id="timeSub">دقيقة عمل</div>
+    </div>
+  </div>
+
+  <div class="dots-row" id="dotsRow">
+    <div class="dot" id="dot0"></div>
+    <div class="dot" id="dot1"></div>
+    <div class="dot" id="dot2"></div>
+    <div class="dot" id="dot3"></div>
+  </div>
+
+  <div class="session-info">
+    <div class="info-item">
+      <span class="info-val" id="sessionCount">0</span>
+      <span class="info-label">جلسات مكتملة</span>
+    </div>
+    <div class="divider"></div>
+    <div class="info-item">
+      <span class="info-val" id="totalWork">0د</span>
+      <span class="info-label">وقت العمل</span>
+    </div>
+    <div class="divider"></div>
+    <div class="info-item">
+      <span class="info-val" id="totalRest">0د</span>
+      <span class="info-label">وقت الراحة</span>
+    </div>
+  </div>
+
+  <button class="btn-main btn-start" id="mainBtn" onclick="handleMain()">البدء في العمل</button>
+  <button class="btn-main btn-secondary" id="resetBtn" onclick="handleReset()" style="display:none">إعادة التعيين</button>
+
+  <div class="status-msg" id="statusMsg">ابدأ جلسة عمل مدتها 50 دقيقة</div>
+
+</div>
+
+<script>
+  // ── State ──────────────────────────────────────────────
+  const WORK_SECS = 50 * 60;
+  const REST_SECS = 10 * 60;
+  const CIRCUMFERENCE = 2 * Math.PI * 100; // ≈628
+
+  let phase        = 'idle';   // idle | work | rest | paused
+  let prevPhase    = 'work';
+  let remaining    = WORK_SECS;
+  let timer        = null;
+  let sessions     = 0;
+  let totalWorkSec = 0;
+  let totalRestSec = 0;
+
+  // ── Elements ───────────────────────────────────────────
+  const phaseLabel   = document.getElementById('phaseLabel');
+  const timeDigits   = document.getElementById('timeDigits');
+  const timeSub      = document.getElementById('timeSub');
+  const ringProgress = document.getElementById('ringProgress');
+  const mainBtn      = document.getElementById('mainBtn');
+  const resetBtn     = document.getElementById('resetBtn');
+  const statusMsg    = document.getElementById('statusMsg');
+  const sessionCount = document.getElementById('sessionCount');
+  const totalWorkEl  = document.getElementById('totalWork');
+  const totalRestEl  = document.getElementById('totalRest');
+  const flash        = document.getElementById('flash');
+
+  // ── Helpers ────────────────────────────────────────────
+  function fmt(secs) {
+    const m = String(Math.floor(secs / 60)).padStart(2, '0');
+    const s = String(secs % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  }
+
+  function setRing(fraction, isRest) {
+    const offset = CIRCUMFERENCE * (1 - fraction);
+    ringProgress.style.strokeDashoffset = offset;
+    ringProgress.classList.toggle('rest', isRest);
+  }
+
+  function updateDots() {
+    for (let i = 0; i < 4; i++) {
+      const dot = document.getElementById(`dot${i}`);
+      dot.className = 'dot';
+      if (i < sessions % 4) dot.classList.add('done');
+      if (i === sessions % 4 && phase === 'work') dot.classList.add('active');
+    }
+  }
+
+  function flashScreen(isRest) {
+    flash.className = 'flash' + (isRest ? ' rest-flash' : '');
+    flash.classList.add('show');
+    setTimeout(() => flash.classList.remove('show'), 600);
+  }
+
+  function updateStats() {
+    sessionCount.textContent = sessions;
+    totalWorkEl.textContent  = Math.floor(totalWorkSec / 60) + 'د';
+    totalRestEl.textContent  = Math.floor(totalRestSec / 60) + 'د';
+  }
+
+  // ── Notification ───────────────────────────────────────
+  function notify(title, body) {
+    if (Notification.permission === 'granted') {
+      new Notification(title, { body, icon: '' });
+    }
+    // Beep via Web Audio
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [0, 150, 300].forEach(delay => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'sine';
+        osc.frequency.value = 520;
+        gain.gain.setValueAtTime(0.3, ctx.currentTime + delay/1000);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay/1000 + 0.4);
+        osc.start(ctx.currentTime + delay/1000);
+        osc.stop(ctx.currentTime + delay/1000 + 0.4);
+      });
+    } catch(e) {}
+  }
+
+  // ── Main Logic ─────────────────────────────────────────
+  function tick() {
+    remaining--;
+
+    if (phase === 'work')  totalWorkSec++;
+    if (phase === 'rest')  totalRestSec++;
+    updateStats();
+
+    const total = phase === 'work' ? WORK_SECS : REST_SECS;
+    setRing(remaining / total, phase === 'rest');
+    timeDigits.textContent = fmt(remaining);
+
+    if (remaining <= 0) {
+      clearInterval(timer);
+      if (phase === 'work') {
+        sessions++;
+        updateStats();
+        updateDots();
+        flashScreen(true);
+        notify('وقت الراحة! 🎉', 'أنهيت 50 دقيقة عمل — خذ استراحة 10 دقائق');
+        startRest();
+      } else {
+        flashScreen(false);
+        notify('عودة للعمل 💪', 'انتهت الراحة — جاهز لجلسة جديدة؟');
+        returnToIdle();
+      }
+    }
+  }
+
+  function startWork() {
+    phase     = 'work';
+    remaining = WORK_SECS;
+    setRing(1, false);
+    timeDigits.classList.remove('rest');
+    phaseLabel.className   = 'phase-label work';
+    phaseLabel.textContent = 'وقت العمل';
+    timeSub.textContent    = 'دقيقة عمل';
+    statusMsg.className    = 'status-msg highlight';
+    statusMsg.textContent  = 'ركّز — الرندر في طريقه 🎯';
+    mainBtn.className      = 'btn-main btn-pause';
+    mainBtn.textContent    = 'إيقاف مؤقت';
+    resetBtn.style.display = 'block';
+    updateDots();
+    timer = setInterval(tick, 1000);
+  }
+
+  function startRest() {
+    phase     = 'rest';
+    remaining = REST_SECS;
+    setRing(1, true);
+    timeDigits.classList.add('rest');
+    phaseLabel.className   = 'phase-label rest';
+    phaseLabel.textContent = 'وقت الراحة';
+    timeSub.textContent    = 'دقيقة راحة';
+    statusMsg.className    = 'status-msg rest-msg';
+    statusMsg.textContent  = 'ابتعد عن الشاشة — حرّك رقبتك وكتفيك 🧘';
+    mainBtn.className      = 'btn-main btn-pause';
+    mainBtn.textContent    = 'تخطي الراحة';
+    updateDots();
+    timer = setInterval(tick, 1000);
+  }
+
+  function returnToIdle() {
+    phase = 'idle';
+    remaining = WORK_SECS;
+    setRing(0, false);
+    timeDigits.classList.remove('rest');
+    timeDigits.textContent = fmt(WORK_SECS);
+    phaseLabel.className   = 'phase-label';
+    phaseLabel.textContent = 'جاهز للجولة التالية';
+    timeSub.textContent    = 'دقيقة عمل';
+    statusMsg.className    = 'status-msg';
+    statusMsg.textContent  = `أحسنت! ${sessions} جلسة مكتملة — جاهز للبدء؟`;
+    mainBtn.className      = 'btn-main btn-start';
+    mainBtn.textContent    = 'البدء في العمل';
+    updateDots();
+  }
+
+  // ── Handlers ───────────────────────────────────────────
+  function handleMain() {
+    if (Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+
+    if (phase === 'idle') {
+      startWork();
+    } else if (phase === 'work') {
+      // Pause
+      clearInterval(timer);
+      prevPhase = 'work';
+      phase = 'paused';
+      phaseLabel.className   = 'phase-label';
+      phaseLabel.textContent = 'متوقف مؤقتاً';
+      mainBtn.textContent    = 'استئناف';
+      statusMsg.className    = 'status-msg';
+      statusMsg.textContent  = 'العداد متوقف — اضغط استئناف للمتابعة';
+    } else if (phase === 'rest') {
+      // Skip rest
+      clearInterval(timer);
+      totalRestSec += (REST_SECS - remaining);
+      returnToIdle();
+    } else if (phase === 'paused') {
+      // Resume
+      phase = prevPhase;
+      phaseLabel.className   = 'phase-label work';
+      phaseLabel.textContent = 'وقت العمل';
+      mainBtn.className      = 'btn-main btn-pause';
+      mainBtn.textContent    = 'إيقاف مؤقت';
+      statusMsg.className    = 'status-msg highlight';
+      statusMsg.textContent  = 'عدت للعمل — أكمل تركيزك 🎯';
+      timer = setInterval(tick, 1000);
+    }
+  }
+
+  function handleReset() {
+    clearInterval(timer);
+    phase        = 'idle';
+    sessions     = 0;
+    totalWorkSec = 0;
+    totalRestSec = 0;
+    remaining    = WORK_SECS;
+    setRing(0, false);
+    timeDigits.classList.remove('rest');
+    timeDigits.textContent = fmt(WORK_SECS);
+    phaseLabel.className   = 'phase-label';
+    phaseLabel.textContent = 'جاهز للعمل';
+    timeSub.textContent    = 'دقيقة عمل';
+    mainBtn.className      = 'btn-main btn-start';
+    mainBtn.textContent    = 'البدء في العمل';
+    resetBtn.style.display = 'none';
+    statusMsg.className    = 'status-msg';
+    statusMsg.textContent  = 'ابدأ جلسة عمل مدتها 50 دقيقة';
+    updateStats();
+    updateDots();
+  }
+
+  // Init ring empty
+  setRing(0, false);
+</script>
+</body>
+</html>
